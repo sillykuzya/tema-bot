@@ -4,7 +4,12 @@ from __future__ import annotations
 import telebot
 from telebot import types
 
-from ..config import check_files, format_missing_files
+from ..config import (
+    available_modes,
+    check_files,
+    format_missing_files,
+    missing_all_mode_files,
+)
 from ..keyboards import mode_keyboard
 from ..runtime import bot
 from ..state import Step, UserState, delete_state, get_state, set_state
@@ -29,7 +34,15 @@ def start_cmd(message: types.Message) -> None:
     if missing:
         bot.send_message(chat_id, format_missing_files(missing))
         return
-    msg = bot.send_message(chat_id, "выберите тип перевода:", reply_markup=mode_keyboard())
+    modes = available_modes()
+    if not modes:
+        bot.send_message(chat_id, format_missing_files(missing_all_mode_files()))
+        return
+    msg = bot.send_message(
+        chat_id,
+        "выберите тип перевода:",
+        reply_markup=mode_keyboard(modes),
+    )
     set_state(chat_id, UserState(msg_id=msg.message_id, step=Step.CHOOSE))
 
 

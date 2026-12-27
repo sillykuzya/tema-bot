@@ -6,6 +6,7 @@ from typing import Optional
 import telebot
 from telebot import types
 
+from ..config import is_mode_available
 from ..generation import generate_receipts
 from ..runtime import bot, logger
 from ..storage import History
@@ -53,6 +54,16 @@ def history_send_callback(call: types.CallbackQuery) -> None:
         safe_answer_callback(call.id, "❌ Запись не найдена")
         return
     mode, amount, phone, name = row
+    if not is_mode_available(mode):
+        safe_answer_callback(call.id, "❌ Режим недоступен")
+        try:
+            bot.send_message(
+                chat_id,
+                "❌ Этот режим сейчас недоступен: не хватает шаблонов.",
+            )
+        except Exception:
+            logger.exception("Не удалось отправить сообщение о недоступном режиме")
+        return
     safe_answer_callback(call.id, "⏳ Генерирую...")
     bot.send_message(chat_id, "⏳ Подготавливаю чек по сохранённым данным...")
     try:

@@ -98,15 +98,16 @@ FDET: str = _resolve_path(
 )
 
 REQUIRED_FILES: list[str] = [
-    INPUT_NUMBER,
-    INPUT_NUMBER_DETAILS,
-    INPUT_QR,
-    INPUT_QR_DETAILS,
     FREG,
     FGILROY,
     FSOM,
     FDET,
 ]
+
+MODE_FILES: dict[str, tuple[str, str]] = {
+    'number': (INPUT_NUMBER, INPUT_NUMBER_DETAILS),
+    'qr': (INPUT_QR, INPUT_QR_DETAILS),
+}
 
 # Цвета (используются как значения по умолчанию/для справки)
 Color = tuple[int, int, int]
@@ -170,11 +171,37 @@ def layout_profile_path(
 
 
 def check_files() -> list[str]:
-    """Возвращает список отсутствующих обязательных файлов."""
+    """Возвращает список отсутствующих базовых файлов (шрифты и профиль)."""
     missing = [f for f in REQUIRED_FILES if not os.path.exists(f)]
     profile_path = layout_profile_path()
     if not profile_path.exists():
         missing.append(str(profile_path))
+    return missing
+
+
+def missing_mode_files(mode: str) -> list[str]:
+    """Возвращает недостающие шаблоны для конкретного режима."""
+    files = MODE_FILES.get(mode)
+    if files is None:
+        return []
+    return [path for path in files if not os.path.exists(path)]
+
+
+def is_mode_available(mode: str) -> bool:
+    """Проверяет, есть ли полная пара шаблонов для режима."""
+    return mode in MODE_FILES and not missing_mode_files(mode)
+
+
+def available_modes() -> list[str]:
+    """Возвращает режимы, для которых есть оба шаблона."""
+    return [mode for mode in MODE_FILES if is_mode_available(mode)]
+
+
+def missing_all_mode_files() -> list[str]:
+    """Возвращает все недостающие шаблоны по всем режимам."""
+    missing: list[str] = []
+    for mode in MODE_FILES:
+        missing.extend(missing_mode_files(mode))
     return missing
 
 

@@ -7,6 +7,7 @@ import time
 import telebot
 from telebot import types
 
+from ..config import is_mode_available
 from ..formatting import ValidationError
 from ..generation import generate_receipts
 from ..keyboards import keep_keyboard, preview_keyboard, recipient_method_keyboard
@@ -61,6 +62,9 @@ def handle_mode(call: types.CallbackQuery) -> None:
     if not state:
         safe_answer_callback(call.id)
         return
+    if not is_mode_available(call.data):
+        safe_answer_callback(call.id, "❌ Этот режим недоступен")
+        return
     state.set_mode(call.data)
     state.step = Step.RECIPIENT_METHOD
     safe_edit_message_text(
@@ -100,6 +104,16 @@ def preview_buttons(call: types.CallbackQuery) -> None:
     except ValidationError:
         logger.exception("Недостаточно данных для генерации")
         safe_edit_message_text(chat_id, state.msg_id, "❌ произошла ошибка.")
+        delete_state(chat_id)
+        safe_answer_callback(call.id)
+        return
+
+    if not is_mode_available(mode.value):
+        safe_edit_message_text(
+            chat_id,
+            state.msg_id,
+            "❌ Этот режим сейчас недоступен: не хватает шаблонов.",
+        )
         delete_state(chat_id)
         safe_answer_callback(call.id)
         return

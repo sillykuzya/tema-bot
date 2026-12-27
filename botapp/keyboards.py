@@ -4,12 +4,23 @@ from __future__ import annotations
 from telebot import types
 
 
-def mode_keyboard() -> types.InlineKeyboardMarkup:
+MODE_LABELS: dict[str, str] = {
+    'number': 'номер',
+    'qr': 'QR',
+}
+
+
+def mode_keyboard(modes: list[str] | None = None) -> types.InlineKeyboardMarkup:
     markup = types.InlineKeyboardMarkup()
-    markup.add(
-        types.InlineKeyboardButton("номер", callback_data="number"),
-        types.InlineKeyboardButton("QR", callback_data="qr")
-    )
+    if modes is None:
+        modes = list(MODE_LABELS)
+    buttons = [
+        types.InlineKeyboardButton(MODE_LABELS[mode], callback_data=mode)
+        for mode in modes
+        if mode in MODE_LABELS
+    ]
+    if buttons:
+        markup.add(*buttons)
     return markup
 
 

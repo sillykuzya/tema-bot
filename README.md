@@ -11,7 +11,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Также нужен системный `tesseract` с русским языком (`rus`) и шрифты, указанные в `.env`.
+Также нужен системный `tesseract` с русским языком (`rus`) и шрифты, указанные в `.env`. Для работы достаточно хотя бы одной полной пары шаблонов: `number.jpg` + `number_details.jpg` или `qr.jpg` + `qr_details.jpg`. Недоступный режим просто не показывается в меню.
 
 Для Alpine/Acode:
 
