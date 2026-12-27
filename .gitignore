@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+history.db
+history.db-shm
+history.db-wal

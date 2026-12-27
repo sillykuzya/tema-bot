@@ -1,0 +1,103 @@
+{
+  "name": "default",
+  "reference_width": 1080,
+  "reference_height": 2340,
+  "nav_bar": {
+    "height": 140,
+    "x_margin": 200,
+    "x_step": 10,
+    "bright_threshold": 100,
+    "bright_pixels": 30,
+    "fill": [23, 24, 26]
+  },
+  "drawing": {
+    "som_gap": 22,
+    "som_y_offset": 20,
+    "som_color": [181, 181, 181],
+    "underline_y_offset": 4,
+    "underline_thickness": 5,
+    "underline_left_offset": 3,
+    "underline_right_offset": -2
+  },
+  "fonts": {
+    "freg": {"family": "FREG", "size": 36},
+    "fgilroy_90": {"family": "FGILROY", "size": 90},
+    "fgilroy_65": {"family": "FGILROY", "size": 65},
+    "fsom_65": {"family": "FSOM", "size": 65},
+    "fdet_40": {"family": "FDET", "size": 40},
+    "freg_50": {"family": "FREG", "size": 50},
+    "freg_44": {"family": "FREG", "size": 44},
+    "fsom_45": {"family": "FSOM", "size": 45},
+    "fsom_50": {"family": "FSOM", "size": 50},
+    "fdet_43": {"family": "FDET", "size": 43}
+  },
+  "main": {
+    "status": {
+      "box": [50, 25, 245, 68],
+      "background": [23, 24, 26],
+      "time": {"x": 57, "y": 29, "font": "freg", "color": [198, 198, 200]}
+    },
+    "background": [29, 30, 35],
+    "amount": {
+      "low_number_box": [453, 580, 582, 655],
+      "low_qr_box": [453, 580, 570, 655],
+      "low_center_x": 508,
+      "low_y": 565,
+      "low_font": "fgilroy_90",
+      "low_color": [255, 255, 255],
+      "high_box": [440, 565, 660, 660],
+      "high_center_x": 538,
+      "high_y": 565,
+      "high_font": "fgilroy_90",
+      "som_font": "fsom_65"
+    },
+    "number": {
+      "phone_box": [235, 840, 843, 884],
+      "phone_text": {"y": 846, "cx": 540, "font": "freg_50", "color": [245, 245, 247]},
+      "date_box": [250, 916, 830, 962],
+      "date_text": {"y": 916, "cx": 540, "font": "freg_44", "color": [148, 152, 161]}
+    },
+    "qr": {
+      "name_box": [235, 842, 685, 882],
+      "name_text": {"y": 835, "cx": 537, "font": "fsom_50", "color": [245, 245, 247]},
+      "phone_box": [523, 902, 845, 947],
+      "phone_text": {"x": 523, "y": 903, "font": "fsom_45", "color": [245, 245, 247]},
+      "date_box": [340, 975, 745, 1010],
+      "date_text": {"y": 966, "cx": 537, "font": "fdet_43", "color": [148, 152, 161]}
+    }
+  },
+  "details": {
+    "number": {
+      "status": {
+        "box": [50, 25, 245, 68],
+        "background": [19, 20, 22],
+        "time": {"x": 57, "y": 29, "font": "freg", "color": [198, 198, 200]}
+      },
+      "background": [29, 30, 35],
+      "fields": {
+        "date": {"box": [600, 590, 1035, 645], "y": 600, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "phone": {"box": [600, 858, 1035, 912], "y": 862, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "name": {"box": [600, 948, 1035, 1002], "y": 952, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "amount": {"box": [600, 1038, 1035, 1092], "y": 1042, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "ticket": {"box": [600, 1128, 1035, 1182], "y": 1132, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "account": {"box": [455, 1218, 910, 1272], "y": 1220, "rx": 910, "font": "fdet_40", "color": [245, 245, 246]}
+      }
+    },
+    "qr": {
+      "status": {
+        "box": [50, 25, 245, 68],
+        "background": [19, 20, 22],
+        "time": {"x": 57, "y": 29, "font": "freg", "color": [198, 198, 200]}
+      },
+      "background": [29, 30, 35],
+      "fields": {
+        "date": {"box": [600, 590, 1035, 645], "y": 600, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "phone": {"box": [600, 948, 1035, 1002], "y": 952, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "name": {"box": [565, 765, 1035, 819], "y": 769, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "amount": {"box": [600, 1168, 1035, 1222], "y": 1172, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "ticket": {"box": [600, 1353, 1035, 1407], "y": 1357, "rx": 1000, "font": "fdet_40", "color": [245, 245, 246]},
+        "account": {"box": [455, 1265, 910, 1319], "y": 1267, "rx": 910, "font": "fdet_40", "color": [245, 245, 246]}
+      }
+    }
+  }
+}

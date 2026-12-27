@@ -1,0 +1,5 @@
+pyTelegramBotAPI>=4.0
+Pillow>=10.0
+python-dotenv>=1.0
+pytesseract>=0.3.10
+numpy>=1.24
