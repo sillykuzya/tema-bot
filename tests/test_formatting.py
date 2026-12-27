@@ -6,6 +6,7 @@ from botapp.formatting import (
     normalize_name,
     normalize_phone,
     parse_amount,
+    parse_name_from_ocr,
     validate_amount,
     validate_phone,
 )
@@ -16,6 +17,23 @@ class FormattingTest(unittest.TestCase):
         self.assertEqual(normalize_name('александр м'), 'Александр М.')
         self.assertEqual(normalize_name('  иван '), 'Иван')
         self.assertEqual(normalize_name(''), '')
+
+    def test_parse_name_from_ocr(self) -> None:
+        self.assertEqual(
+            parse_name_from_ocr('НоздреватыхА\nостальной текст'),
+            'Ноздреватых А.',
+        )
+        self.assertEqual(
+            parse_name_from_ocr('Деталиоперации Чек\nДанныеполучателя АкмальН'),
+            'Акмаль Н.',
+        )
+        self.assertEqual(
+            parse_name_from_ocr('Получатель ИсхакА'),
+            'Исхак А.',
+        )
+        self.assertEqual(parse_name_from_ocr('Исхак А.'), 'Исхак А.')
+        self.assertEqual(parse_name_from_ocr('ИСХАКА'), 'Исхак А.')
+        self.assertIsNone(parse_name_from_ocr(''))
 
     def test_validate_phone(self) -> None:
         self.assertTrue(validate_phone('996555123456'))

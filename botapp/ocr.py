@@ -8,7 +8,7 @@ from typing import ClassVar, Optional
 from PIL import Image
 import pytesseract
 
-from .formatting import normalize_name
+from .formatting import parse_name_from_ocr
 from .runtime import logger
 
 
@@ -97,7 +97,6 @@ class OCRService:
         return phone
 
     def _recognize_name(self, img: Image.Image) -> Optional[str]:
-        name: Optional[str] = None
         for psm in self.PSM_MODES:
             config = (f'--psm {psm} -l rus -c '
                       f'tessedit_char_whitelist=АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'
@@ -105,29 +104,7 @@ class OCRService:
             text = pytesseract.image_to_string(img, config=config)
             logger.debug("OCR name (psm=%s): %r", psm, text)
 
-            cleaned = ' '.join(text.split())
-            words = cleaned.split()
-            if not words:
-                continue
-
-            # Обычный случай: "Имя Ф." с пробелом
-            match = re.search(r'([А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]*\.?)', cleaned)
-            if match:
-                name = normalize_name(match.group(0))
-                break
-
-            # Слипшийся случай: "ИМЯФ" — весь капс без пробела, последняя буква — инициал
-            first_word = words[0]
-            if re.match(r'^[А-ЯЁ]{4,}$', first_word):
-                first_name, initial = first_word[:-1], first_word[-1]
-                name = normalize_name(f'{first_name} {initial}.')
-                break
-
-            # Запасной вариант: первое слово, похожее на имя
-            for w in words:
-                if len(w) >= 2 and w[0].isupper():
-                    name = w.capitalize()
-                    break
+            name = parse_name_from_ocr(text)
             if name:
-                break
-        return name
+                return name
+        return None

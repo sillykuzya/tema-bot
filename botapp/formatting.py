@@ -22,6 +22,14 @@ VALID_PREFIX_RANGES: tuple[range, ...] = (
 
 _AMOUNT_RE = re.compile(r'^\d+(?:\.\d+)?$')
 
+_NAME_WORD_RE = re.compile(r'[А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?')
+_INITIAL_RE = re.compile(r'[А-ЯЁ]\.?')
+_GLUED_NAME_RE = re.compile(
+    r'([А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?)([А-ЯЁ])\.?'
+)
+_ALL_CAPS_NAME_RE = re.compile(r'[А-ЯЁ]{4,}')
+_RECIPIENT_LABEL_RE = re.compile(r'получател[ья]?', re.IGNORECASE)
+
 
 def normalize_name(name: str) -> str:
     parts = name.strip().split()
@@ -32,6 +40,57 @@ def normalize_name(name: str) -> str:
         initial = parts[1][0].upper() + "." if parts[1] else "А."
         return f"{first} {initial}"
     return first
+
+
+def _extract_name_from_tokens(tokens: list[str]) -> Optional[str]:
+    # Инициал слипся с именем: "ИмяФ" / "ИмяФ."
+    for token in tokens:
+        match = _GLUED_NAME_RE.fullmatch(token)
+        if match:
+            return normalize_name(f'{match.group(1)} {match.group(2)}.')
+
+    # Обычный случай: "Имя Ф." или "Имя Ф" (раздельно)
+    for first, second in zip(tokens, tokens[1:]):
+        if _NAME_WORD_RE.fullmatch(first) and _INITIAL_RE.fullmatch(second):
+            return normalize_name(f'{first} {second}')
+
+    # Всё заглавными без пробела: "ИМЯФ", последняя буква — инициал
+    for token in tokens:
+        if _ALL_CAPS_NAME_RE.fullmatch(token):
+            return normalize_name(f'{token[:-1]} {token[-1]}.')
+
+    # Запасной вариант: первое слово, похожее на имя
+    for token in tokens:
+        if (
+            len(token) >= 2
+            and token[0].isupper()
+            and token[1:].islower()
+        ):
+            return token.capitalize()
+    return None
+
+
+def parse_name_from_ocr(text: str) -> Optional[str]:
+    """Извлекает имя и инициал из текста OCR."""
+    lines = text.splitlines()
+
+    # Сначала ищем имя в строке с меткой получателя:
+    # "Получатель ИсхакА", "Данныеполучателя АкмальН" и т.п.
+    for line in lines:
+        line_tokens = line.split()
+        for index, token in enumerate(line_tokens):
+            match = _RECIPIENT_LABEL_RE.search(token)
+            if not match:
+                continue
+            tail = token[match.end():]
+            candidate_tokens = (
+                ([tail] if tail else []) + line_tokens[index + 1:]
+            )
+            name = _extract_name_from_tokens(candidate_tokens)
+            if name:
+                return name
+
+    return _extract_name_from_tokens(text.split())
 
 
 def validate_name(name: str) -> str:
