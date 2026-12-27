@@ -176,3 +176,34 @@ def check_files() -> list[str]:
     if not profile_path.exists():
         missing.append(str(profile_path))
     return missing
+
+
+def _display_path(path: str) -> Path:
+    raw = Path(path)
+    try:
+        return raw.relative_to(BASE_DIR)
+    except ValueError:
+        return raw
+
+
+def format_missing_files(missing: list[str]) -> str:
+    """Форматирует список отсутствующих файлов компактными группами."""
+    if not missing:
+        return ""
+    groups: dict[str, list[str]] = {}
+    for item in missing:
+        rel = _display_path(item)
+        parent = str(rel.parent)
+        name = rel.name if parent != '.' else str(rel)
+        groups.setdefault(parent if parent != '.' else '', []).append(name)
+
+    lines: list[str] = ["⚠️ Не хватает файлов:"]
+    for parent in sorted(groups):
+        lines.append("")
+        if parent:
+            lines.append(f"📁 {parent}/")
+            lines.extend(f"  • {name}" for name in groups[parent])
+        else:
+            lines.extend(f"• {name}" for name in groups[parent])
+    lines.extend(["", "Добавь файлы в папку бота и снова отправь /start."])
+    return "\n".join(lines)

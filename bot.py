@@ -2,7 +2,7 @@
 """Точка входа Telegram-бота."""
 from __future__ import annotations
 
-from botapp.config import check_files
+from botapp.config import check_files, format_missing_files
 from botapp.handlers import register_handlers
 from botapp.layout import get_layout_profile
 from botapp.runtime import bot, logger
@@ -13,7 +13,7 @@ def main() -> None:
     History.init()
     missing = check_files()
     if missing:
-        logger.warning("Отсутствуют обязательные файлы: %s", ", ".join(missing))
+        logger.warning("%s", format_missing_files(missing))
     profile = get_layout_profile()
     logger.info("Профиль разметки: %s", profile.name)
     register_handlers(bot)

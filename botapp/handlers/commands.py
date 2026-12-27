@@ -4,7 +4,7 @@ from __future__ import annotations
 import telebot
 from telebot import types
 
-from ..config import check_files
+from ..config import check_files, format_missing_files
 from ..keyboards import mode_keyboard
 from ..runtime import bot
 from ..state import Step, UserState, delete_state, get_state, set_state
@@ -27,7 +27,7 @@ def start_cmd(message: types.Message) -> None:
         safe_delete_message(chat_id, old.msg_id)
     missing = check_files()
     if missing:
-        bot.send_message(chat_id, f"⚠️ отсутствуют файлы:\n" + "\n".join(missing))
+        bot.send_message(chat_id, format_missing_files(missing))
         return
     msg = bot.send_message(chat_id, "выберите тип перевода:", reply_markup=mode_keyboard())
     set_state(chat_id, UserState(msg_id=msg.message_id, step=Step.CHOOSE))
