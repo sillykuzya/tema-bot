@@ -86,6 +86,12 @@ class RenderingTest(unittest.TestCase):
                 ),
                 'qr_main': make_qr('500', '996509509372', 'Тестовый Т.'),
                 'number_main': make_number('500', '996500073701'),
+                'qr_small': make_qr('50', '996509509372', 'Тестовый Т.'),
+                'number_small': make_number('50', '996500073701'),
+                'qr_high': make_qr('150', '996509509372', 'Тестовый Т.'),
+                'number_high': make_number('520', '996500073701'),
+                'qr_decimal': make_qr('99.99', '996509509372', 'Тестовый Т.'),
+                'number_decimal': make_number('99.99', '996500073701'),
             }
         cls.paths = {}
         for name, blob in renders.items():
@@ -177,6 +183,91 @@ class RenderingTest(unittest.TestCase):
             {k: v.box for k, v in self.profile.details.number.fields.items()},
             NUMBER_DETAILS_ZONES,
         )
+
+    def _assert_box_covers_zone(
+        self,
+        template_path: str,
+        box: tuple[int, int, int, int],
+        zone: tuple[int, int, int, int],
+        message: str,
+    ) -> None:
+        x1, y1, x2, y2 = zone
+        arr = self._arr(template_path)
+        sub = arr[y1:y2, x1:x2]
+        mask = np.abs(sub - BG).sum(axis=2) > 20
+        ys, xs = np.where(mask)
+        self.assertGreater(len(xs), 0, f"В шаблоне не найдено поле: {message}")
+        abs_x = xs + x1
+        abs_y = ys + y1
+        scaled = scale_box(box, self.scale)
+        outside = (
+            (abs_x < scaled[0])
+            | (abs_x > scaled[2])
+            | (abs_y < scaled[1])
+            | (abs_y > scaled[3])
+        )
+        self.assertEqual(
+            int(outside.sum()),
+            0,
+            f"{message}: старые пиксели вне области стирания {scaled}",
+        )
+
+    def _assert_background(
+        self,
+        path: str,
+        zone: tuple[int, int, int, int],
+    ) -> None:
+        x1, y1, x2, y2 = zone
+        arr = self._arr(path)
+        diff = np.abs(arr[y1:y2, x1:x2] - BG).sum(axis=2)
+        self.assertLessEqual(
+            int(diff.max()),
+            25,
+            f"В области {zone} остался старый текст или лишние пиксели",
+        )
+
+    def test_amount_erase_boxes_cover_template_values(self) -> None:
+        amount = self.profile.main.amount
+        # Старые цифры суммы не должны оставаться под новой суммой.
+        self._assert_box_covers_zone(
+            INPUT_QR,
+            amount.low_qr_box,
+            (340, 480, 510, 570),
+            'цифры суммы QR (маленькая сумма)',
+        )
+        self._assert_box_covers_zone(
+            INPUT_NUMBER,
+            amount.low_number_box,
+            (340, 480, 515, 570),
+            'цифры суммы NUMBER (маленькая сумма)',
+        )
+        # При отрисовке своей «с» стирается вся старая сумма целиком,
+        # включая статичный символ и подчёркивание.
+        for template_path, label in (
+            (INPUT_QR, 'QR'),
+            (INPUT_NUMBER, 'NUMBER'),
+        ):
+            self._assert_box_covers_zone(
+                template_path,
+                amount.high_box,
+                (340, 480, 570, 575),
+                f'сумма и «с» {label}',
+            )
+
+    def test_small_and_high_amounts_have_no_template_ghosts(self) -> None:
+        # Слева от новой суммы не должно оставаться фрагментов старых цифр.
+        self._assert_background(self.paths['qr_small'], (350, 490, 385, 575))
+        self._assert_background(self.paths['number_small'], (350, 490, 385, 575))
+        # Справа от новой суммы до статичной «с» — чисто.
+        self._assert_background(self.paths['qr_small'], (480, 490, 507, 575))
+        self._assert_background(self.paths['number_small'], (480, 490, 510, 575))
+        # Для сумм выше порога старая сумма стирается полностью.
+        self._assert_background(self.paths['qr_high'], (350, 490, 373, 575))
+        self._assert_background(self.paths['number_high'], (350, 490, 370, 575))
+
+    def test_long_decimal_amount_does_not_overlap_static_som(self) -> None:
+        for name in ('qr_decimal', 'number_decimal'):
+            self._assert_background(self.paths[name], (522, 490, 536, 580))
 
     def test_main_erase_boxes_cover_template_values(self) -> None:
         self._assert_boxes_cover_old_text(

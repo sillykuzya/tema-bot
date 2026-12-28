@@ -174,17 +174,28 @@ def _make_main_receipt(
     clean_amount = parse_amount(amount)
     amount_spec = main.amount
 
+    low = False
     if low_amount_check(clean_amount):
-        erase(draw, *scale_box(low_amount_erase, scale), amount_spec.erase_color)
-        ctext(
-            draw,
-            display_amount,
-            scale_int(amount_spec.low_y, scale),
-            scale_int(amount_spec.low_center_x, scale),
-            profile.get_font(amount_spec.low_font, scale),
-            amount_spec.low_color,
-        )
-    else:
+        low_font = profile.get_font(amount_spec.low_font, scale)
+        bbox = low_font.getbbox(display_amount)
+        text_w = bbox[2] - bbox[0]
+        center_x = scale_int(amount_spec.low_center_x, scale)
+        erase_box = scale_box(low_amount_erase, scale)
+        # Если сумма не помещается до статичного «с», рисуем её целиком
+        # со своим символом, иначе текст наедет на шаблонный «с».
+        if center_x - text_w // 2 + text_w <= erase_box[2]:
+            erase(draw, *erase_box, amount_spec.erase_color)
+            ctext(
+                draw,
+                display_amount,
+                scale_int(amount_spec.low_y, scale),
+                center_x,
+                low_font,
+                amount_spec.low_color,
+            )
+            low = True
+
+    if not low:
         erase(draw, *scale_box(amount_spec.high_box, scale), amount_spec.erase_color)
         draw_som_with_underline(
             draw,

@@ -30,8 +30,9 @@ class LayoutProfileTest(unittest.TestCase):
 
     def test_default_coordinates_preserved(self) -> None:
         profile = get_layout_profile()
-        self.assertEqual(profile.main.amount.low_number_box, (453, 580, 582, 655))
-        self.assertEqual(profile.main.amount.low_qr_box, (453, 580, 570, 655))
+        self.assertEqual(profile.main.amount.low_number_box, (400, 560, 600, 660))
+        self.assertEqual(profile.main.amount.low_qr_box, (400, 560, 590, 660))
+        self.assertEqual(profile.main.amount.high_box, (400, 560, 665, 665))
         self.assertEqual(profile.main.number.phone_box, (235, 840, 843, 910))
         self.assertEqual(profile.main.number.date_box, (250, 916, 830, 968))
         self.assertEqual(
