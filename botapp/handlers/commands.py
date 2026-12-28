@@ -11,10 +11,14 @@ from ..config import (
     missing_all_mode_files,
 )
 from ..keyboards import mode_keyboard
-from ..runtime import bot
 from ..state import Step, UserState, delete_state, get_state, set_state
 from ..storage import History
-from ..telegram_helpers import is_private_message, safe_delete_message
+from ..telegram_helpers import (
+    is_private_message,
+    safe_delete_message,
+    safe_reply,
+    safe_send_message,
+)
 
 
 def register(telegram_bot: telebot.TeleBot) -> None:
@@ -32,18 +36,19 @@ def start_cmd(message: types.Message) -> None:
         safe_delete_message(chat_id, old.msg_id)
     missing = check_files()
     if missing:
-        bot.send_message(chat_id, format_missing_files(missing))
+        safe_send_message(chat_id, format_missing_files(missing))
         return
     modes = available_modes()
     if not modes:
-        bot.send_message(chat_id, format_missing_files(missing_all_mode_files()))
+        safe_send_message(chat_id, format_missing_files(missing_all_mode_files()))
         return
-    msg = bot.send_message(
+    msg = safe_send_message(
         chat_id,
         "выберите тип перевода:",
         reply_markup=mode_keyboard(modes),
     )
-    set_state(chat_id, UserState(msg_id=msg.message_id, step=Step.CHOOSE))
+    if msg is not None:
+        set_state(chat_id, UserState(msg_id=msg.message_id, step=Step.CHOOSE))
 
 
 def cancel_cmd(message: types.Message) -> None:
@@ -52,20 +57,17 @@ def cancel_cmd(message: types.Message) -> None:
     chat_id = message.chat.id
     state = get_state(chat_id)
     if not state:
-        bot.reply_to(message, "❌ сейчас нет активного процесса.")
+        safe_reply(message, "❌ сейчас нет активного процесса.")
         return
     safe_delete_message(chat_id, state.msg_id)
     delete_state(chat_id)
-    bot.reply_to(message, "✅ генерация отменена.")
+    safe_reply(message, "✅ генерация отменена.")
 
 
-def history_cmd(message: types.Message) -> None:
-    if not is_private_message(message):
-        return
-    chat_id = message.chat.id
+def send_history(chat_id: int) -> None:
     rows = History.get_user_history(chat_id)
     if not rows:
-        bot.reply_to(message, "📭 История пуста.")
+        safe_send_message(chat_id, "📭 История пуста.")
         return
     text = "📜 **Ваши последние чеки (10):**\n\n"
     markup = types.InlineKeyboardMarkup(row_width=2)
@@ -77,4 +79,20 @@ def history_cmd(message: types.Message) -> None:
             types.InlineKeyboardButton(label, callback_data=f"history_send_{record_id}"),
             types.InlineKeyboardButton("🗑", callback_data=f"history_del_{record_id}")
         )
-    bot.send_message(chat_id, text, reply_markup=markup, parse_mode='Markdown')
+    markup.row(
+        types.InlineKeyboardButton(
+            "🔁 Повторить последний",
+            callback_data="history_last",
+        ),
+        types.InlineKeyboardButton(
+            "🧹 Очистить историю",
+            callback_data="history_clear",
+        ),
+    )
+    safe_send_message(chat_id, text, reply_markup=markup, parse_mode='Markdown')
+
+
+def history_cmd(message: types.Message) -> None:
+    if not is_private_message(message):
+        return
+    send_history(message.chat.id)

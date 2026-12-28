@@ -1,16 +1,14 @@
 """Общий экземпляр бота и логгер."""
 from __future__ import annotations
 
-import logging
-
 import telebot
 
-from .config import LOG_LEVEL, TOKEN
+from .config import TOKEN
+from .logging_setup import logger
 
-logging.basicConfig(
-    level=getattr(logging, LOG_LEVEL.upper(), logging.INFO),
-    format='%(asctime)s - %(levelname)s - %(message)s',
-)
+if not TOKEN:
+    raise ValueError("BOT_TOKEN не найден! Создай .env с BOT_TOKEN=...")
 
-logger: logging.Logger = logging.getLogger(__name__)
 bot: telebot.TeleBot = telebot.TeleBot(TOKEN)
+
+__all__ = ['bot', 'logger']

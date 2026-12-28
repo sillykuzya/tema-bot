@@ -20,8 +20,11 @@ class Step(str, Enum):
     NAME = 'name'
     AMOUNT = 'amount'
     PREVIEW = 'preview'
+    EDIT_MENU = 'edit_menu'
     EDIT_PHONE = 'edit_phone'
     EDIT_NAME = 'edit_name'
+    EDIT_AMOUNT = 'edit_amount'
+    EDIT_MODE = 'edit_mode'
     OCR_WAIT = 'ocr_wait'
 
 

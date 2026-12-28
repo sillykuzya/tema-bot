@@ -94,11 +94,18 @@ class AmountSpec:
 
 
 @dataclass(frozen=True)
+class CoverBoxSpec:
+    box: Box
+    color: Color
+
+
+@dataclass(frozen=True)
 class NumberMainSpec:
     phone_box: Box
     phone_text: CenteredTextSpec
     date_box: Box
     date_text: CenteredTextSpec
+    cover_boxes: tuple[CoverBoxSpec, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -251,12 +258,27 @@ def _parse_amount(raw: dict[str, Any], background: Color) -> AmountSpec:
     )
 
 
+def _parse_cover_boxes(raw: Any) -> tuple[CoverBoxSpec, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        raise ValueError("cover_boxes должен быть массивом")
+    return tuple(
+        CoverBoxSpec(
+            box=_as_box(item['box']),
+            color=_as_color(item['color']),
+        )
+        for item in raw
+    )
+
+
 def _parse_number_main(raw: dict[str, Any]) -> NumberMainSpec:
     return NumberMainSpec(
         phone_box=_as_box(raw['phone_box']),
         phone_text=_parse_centered_text(raw['phone_text']),
         date_box=_as_box(raw['date_box']),
         date_text=_parse_centered_text(raw['date_text']),
+        cover_boxes=_parse_cover_boxes(raw.get('cover_boxes')),
     )
 
 

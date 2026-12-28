@@ -15,8 +15,6 @@ BASE_DIR: Path = Path(
 load_dotenv(BASE_DIR / '.env')
 
 TOKEN: str = os.getenv('BOT_TOKEN', '')
-if not TOKEN:
-    raise ValueError("BOT_TOKEN не найден! Создай .env с BOT_TOKEN=...")
 
 TERMUX_TESSERACT_CMD = '/data/data/com.termux/files/usr/bin/tesseract'
 TERMUX_TESSDATA_PREFIX = '/data/data/com.termux/files/usr/share/tessdata'

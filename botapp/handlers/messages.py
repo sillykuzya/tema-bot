@@ -4,15 +4,16 @@ from __future__ import annotations
 import telebot
 from telebot import types
 
-from ..formatting import ValidationError
+from ..formatting import ValidationError, normalize_phone
 from ..keyboards import recipient_method_keyboard
-from ..ocr import OCRService
+from ..ocr import OCRResult, OCRService
 from ..runtime import bot, logger
 from ..state import Step, get_state, set_state
 from ..telegram_helpers import (
     is_private_message,
     safe_delete_message,
     safe_edit_message_text,
+    safe_send_message,
 )
 from .commands import cancel_cmd
 from .steps import STEP_HANDLERS
@@ -36,25 +37,54 @@ def handle_photo(message: types.Message) -> None:
     try:
         file_info = bot.get_file(message.photo[-1].file_id)
         downloaded = bot.download_file(file_info.file_path)
-        phone, name = ocr_service.parse_phone_name_from_image(downloaded)
+        result = ocr_service.recognize_recipient(downloaded)
     except Exception:
         logger.exception("Ошибка загрузки или распознавания фото")
-        phone, name = None, None
+        result = OCRResult()
 
-    recognized = False
-    if phone and name:
+    phone_ok = False
+    if result.phone:
+        normalized = normalize_phone(result.phone)
+        if normalized:
+            state.phone = normalized
+            phone_ok = True
+
+    name_ok = False
+    if result.name:
         try:
-            state.set_recipient(phone, name)
-            recognized = True
+            state.set_name(result.name)
+            name_ok = True
         except ValidationError:
-            logger.warning("OCR вернул данные, не прошедшие валидацию")
+            logger.warning("OCR вернул имя, не прошедшее валидацию: %r", result.name)
 
-    if recognized:
+    if phone_ok and name_ok:
         state.step = Step.AMOUNT
+        confidence = result.confidence_percent
+        prefix = "🔍 Распознано"
+        if confidence > 0:
+            prefix += f" (уверенность {confidence}%)"
         safe_edit_message_text(
             chat_id,
             state.msg_id,
-            f"🔍 Распознано:\n\n📱 Номер: {state.phone}\n👤 Имя: {state.name}\n\n💰 Теперь введите сумму:",
+            f"{prefix}:\n\n📱 Номер: {state.phone}\n👤 Имя: {state.name}\n\n💰 Теперь введите сумму:",
+        )
+    elif phone_ok:
+        # Номер распознан — подставляем его и просим только имя.
+        state.step = Step.NAME
+        safe_edit_message_text(
+            chat_id,
+            state.msg_id,
+            f"🔍 Распознан номер: {state.phone}\n\n"
+            "👤 Введите имя (например: Александр М.):",
+        )
+    elif name_ok:
+        # Имя распознано — просим номер, после чего сразу перейдём к сумме.
+        state.step = Step.PHONE
+        safe_edit_message_text(
+            chat_id,
+            state.msg_id,
+            f"🔍 Распознано имя: {state.name}\n\n"
+            "📱 Введите номер телефона:",
         )
     else:
         safe_edit_message_text(
@@ -64,15 +94,13 @@ def handle_photo(message: types.Message) -> None:
             "Попробуйте загрузить другое фото или введите данные вручную.",
         )
         state.step = Step.RECIPIENT_METHOD
-        try:
-            prompt_msg = bot.send_message(
-                chat_id,
-                "Как хотите ввести данные получателя?",
-                reply_markup=recipient_method_keyboard(),
-            )
+        prompt_msg = safe_send_message(
+            chat_id,
+            "Как хотите ввести данные получателя?",
+            reply_markup=recipient_method_keyboard(),
+        )
+        if prompt_msg is not None:
             state.msg_id = prompt_msg.message_id
-        except Exception:
-            logger.exception("Не удалось отправить сообщение с выбором способа ввода")
     set_state(chat_id, state)
     safe_delete_message(chat_id, message.message_id)
 

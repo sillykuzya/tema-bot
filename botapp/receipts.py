@@ -26,6 +26,7 @@ from .image_ops import (
     save_image,
 )
 from .layout import (
+    CoverBoxSpec,
     DetailsLayout,
     LayoutProfile,
     get_layout_profile,
@@ -156,6 +157,7 @@ def _make_main_receipt(
     low_amount_erase: Box,
     low_amount_check: Callable[[float], bool],
     draw_details: MainDetailsDrawer,
+    cover_boxes: tuple[CoverBoxSpec, ...] = (),
 ) -> io.BytesIO:
     """Общий рендер основного чека для перевода по номеру и QR."""
     time_str, date_str = _current_time_strings()
@@ -163,6 +165,8 @@ def _make_main_receipt(
     img = load_template(template_path, profile)
     scale = profile.scale_for(img.width)
     draw = ImageDraw.Draw(img)
+    for cover in cover_boxes:
+        erase(draw, *scale_box(cover.box, scale), cover.color)
     main = profile.main
     draw_status_bar(draw, time_str, main.status, profile, scale)
 
@@ -209,6 +213,7 @@ def make_number(amount: str, phone: str) -> io.BytesIO:
         low_amount_erase=profile.main.amount.low_number_box,
         low_amount_check=_is_low_number_amount,
         draw_details=_draw_number_recipient,
+        cover_boxes=profile.main.number.cover_boxes,
     )
 
 

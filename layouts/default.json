@@ -55,10 +55,13 @@
       "phone_box": [235, 840, 843, 910],
       "phone_text": {"y": 846, "cx": 540, "font": "freg_50", "color": [245, 245, 247]},
       "date_box": [250, 916, 830, 968],
-      "date_text": {"y": 915, "cx": 540, "font": "freg_44", "color": [148, 152, 161]}
+      "date_text": {"y": 915, "cx": 540, "font": "freg_44", "color": [148, 152, 161]},
+      "cover_boxes": [
+        {"box": [0, 1450, 1080, 1840], "color": [22, 23, 25]}
+      ]
     },
     "qr": {
-      "name_box": [235, 842, 685, 882],
+      "name_box": [235, 842, 685, 900],
       "name_text": {"y": 835, "cx": 537, "font": "fsom_50", "color": [245, 245, 247]},
       "phone_box": [523, 902, 875, 960],
       "phone_text": {"x": 523, "y": 903, "font": "fsom_45", "color": [245, 245, 247]},

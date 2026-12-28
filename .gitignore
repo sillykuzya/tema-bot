@@ -5,3 +5,6 @@ __pycache__/
 history.db
 history.db-shm
 history.db-wal
+bot.log
+previews/
+offline_receipts/

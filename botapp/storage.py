@@ -92,3 +92,12 @@ class History:
                 'DELETE FROM generations WHERE id=? AND user_id=?',
                 (record_id, user_id),
             )
+
+    @classmethod
+    def clear_user_history(cls, user_id: int) -> int:
+        with cls._connect() as conn:
+            cursor = conn.execute(
+                'DELETE FROM generations WHERE user_id=?',
+                (user_id,),
+            )
+            return cursor.rowcount

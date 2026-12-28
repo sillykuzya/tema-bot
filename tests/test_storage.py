@@ -33,6 +33,19 @@ class HistoryTest(unittest.TestCase):
         History.delete_record(record_id, 1)
         self.assertEqual(History.get_user_history(1), [])
 
+    def test_clear_user_history_only_for_current_user(self) -> None:
+        History.save(1, 'qr', '100', '996555123456', 'Иван П.')
+        History.save(1, 'number', '200', '996555123457', 'Пётр С.')
+        History.save(2, 'qr', '300', '996555123458', 'Анна К.')
+
+        deleted = History.clear_user_history(1)
+
+        self.assertEqual(deleted, 2)
+        self.assertEqual(History.get_user_history(1), [])
+        rows = History.get_user_history(2)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][2], '300')
+
 
 if __name__ == '__main__':
     unittest.main()

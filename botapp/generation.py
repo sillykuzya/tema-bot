@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import threading
 
 from .receipts import (
     make_number,
@@ -9,6 +10,19 @@ from .receipts import (
     make_qr,
     make_qr_details,
 )
+
+_generation_locks: dict[int, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def get_chat_lock(chat_id: int) -> threading.Lock:
+    """Возвращает блокировку генерации для конкретного чата."""
+    with _locks_guard:
+        lock = _generation_locks.get(chat_id)
+        if lock is None:
+            lock = threading.Lock()
+            _generation_locks[chat_id] = lock
+        return lock
 
 
 def generate_receipts(
