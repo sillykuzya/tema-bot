@@ -228,20 +228,7 @@ class RenderingTest(unittest.TestCase):
 
     def test_amount_erase_boxes_cover_template_values(self) -> None:
         amount = self.profile.main.amount
-        # Старые цифры суммы не должны оставаться под новой суммой.
-        self._assert_box_covers_zone(
-            INPUT_QR,
-            amount.low_qr_box,
-            (340, 480, 510, 570),
-            'цифры суммы QR (маленькая сумма)',
-        )
-        self._assert_box_covers_zone(
-            INPUT_NUMBER,
-            amount.low_number_box,
-            (340, 480, 515, 570),
-            'цифры суммы NUMBER (маленькая сумма)',
-        )
-        # При отрисовке своей «с» стирается вся старая сумма целиком,
+        # При отрисовке суммы со своей «с» стирается вся старая сумма целиком,
         # включая статичный символ и подчёркивание.
         for template_path, label in (
             (INPUT_QR, 'QR'),
@@ -254,18 +241,57 @@ class RenderingTest(unittest.TestCase):
                 f'сумма и «с» {label}',
             )
 
+    def _amount_gap(self, path: str) -> int:
+        """Пустое расстояние между последней цифрой суммы и символом «с»."""
+        arr = self._arr(path)
+        sub = arr[490:560, 330:620]
+        mask = np.abs(sub - BG).sum(axis=2) > 150
+        cols = np.where(mask.any(axis=0))[0] + 330
+        self.assertGreater(len(cols), 0, f"Не найдена сумма на {path}")
+        bands: list[tuple[int, int]] = []
+        start = prev = int(cols[0])
+        for col in cols[1:]:
+            x = int(col)
+            if x > prev + 1:
+                bands.append((start, prev))
+                start = x
+            prev = x
+        bands.append((start, prev))
+        self.assertGreaterEqual(len(bands), 2, f"Не найден символ «с» на {path}")
+        return bands[-1][0] - bands[-2][1] - 1
+
+    def test_som_spacing_matches_template(self) -> None:
+        expected = {
+            'qr': self._amount_gap(INPUT_QR),
+            'number': self._amount_gap(INPUT_NUMBER),
+        }
+        rendered = {
+            'qr': ('qr_main', 'qr_small', 'qr_high', 'qr_decimal'),
+            'number': (
+                'number_main',
+                'number_small',
+                'number_high',
+                'number_decimal',
+            ),
+        }
+        for mode, names in rendered.items():
+            for name in names:
+                self.assertLessEqual(
+                    abs(self._amount_gap(self.paths[name]) - expected[mode]),
+                    2,
+                    f"Расстояние до «с» на {name} отличается от шаблона: "
+                    f"{self._amount_gap(self.paths[name])} vs {expected[mode]}",
+                )
+
     def test_small_and_high_amounts_have_no_template_ghosts(self) -> None:
         # Слева от новой суммы не должно оставаться фрагментов старых цифр.
-        self._assert_background(self.paths['qr_small'], (350, 490, 385, 575))
-        self._assert_background(self.paths['number_small'], (350, 490, 385, 575))
-        # Справа от новой суммы до статичной «с» — чисто.
-        self._assert_background(self.paths['qr_small'], (480, 490, 507, 575))
-        self._assert_background(self.paths['number_small'], (480, 490, 510, 575))
+        self._assert_background(self.paths['qr_small'], (350, 490, 388, 575))
+        self._assert_background(self.paths['number_small'], (350, 490, 388, 575))
         # Для сумм выше порога старая сумма стирается полностью.
-        self._assert_background(self.paths['qr_high'], (350, 490, 373, 575))
+        self._assert_background(self.paths['qr_high'], (350, 490, 374, 575))
         self._assert_background(self.paths['number_high'], (350, 490, 370, 575))
 
-    def test_long_decimal_amount_does_not_overlap_static_som(self) -> None:
+    def test_long_decimal_amount_does_not_overlap_som(self) -> None:
         for name in ('qr_decimal', 'number_decimal'):
             self._assert_background(self.paths[name], (522, 490, 536, 580))
 

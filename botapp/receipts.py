@@ -9,7 +9,6 @@ from typing import Callable
 from PIL import ImageDraw
 
 from .config import (
-    Box,
     INPUT_NUMBER,
     INPUT_NUMBER_DETAILS,
     INPUT_QR,
@@ -60,14 +59,6 @@ def random_account() -> str:
 def _current_time_strings() -> tuple[str, str]:
     now = datetime.now()
     return now.strftime("%H:%M"), now.strftime("%d.%m.%Y %H:%M:%S")
-
-
-def _is_low_number_amount(value: float) -> bool:
-    return value <= 100
-
-
-def _is_low_qr_amount(value: float) -> bool:
-    return value < 100
 
 
 def _draw_number_recipient(
@@ -154,8 +145,6 @@ def _make_main_receipt(
     amount: str,
     phone: str,
     name: str,
-    low_amount_erase: Box,
-    low_amount_check: Callable[[float], bool],
     draw_details: MainDetailsDrawer,
     cover_boxes: tuple[CoverBoxSpec, ...] = (),
 ) -> io.BytesIO:
@@ -171,43 +160,22 @@ def _make_main_receipt(
     draw_status_bar(draw, time_str, main.status, profile, scale)
 
     display_amount = format_amount(amount)
-    clean_amount = parse_amount(amount)
     amount_spec = main.amount
 
-    low = False
-    if low_amount_check(clean_amount):
-        low_font = profile.get_font(amount_spec.low_font, scale)
-        bbox = low_font.getbbox(display_amount)
-        text_w = bbox[2] - bbox[0]
-        center_x = scale_int(amount_spec.low_center_x, scale)
-        erase_box = scale_box(low_amount_erase, scale)
-        # Если сумма не помещается до статичного «с», рисуем её целиком
-        # со своим символом, иначе текст наедет на шаблонный «с».
-        if center_x - text_w // 2 + text_w <= erase_box[2]:
-            erase(draw, *erase_box, amount_spec.erase_color)
-            ctext(
-                draw,
-                display_amount,
-                scale_int(amount_spec.low_y, scale),
-                center_x,
-                low_font,
-                amount_spec.low_color,
-            )
-            low = True
-
-    if not low:
-        erase(draw, *scale_box(amount_spec.high_box, scale), amount_spec.erase_color)
-        draw_som_with_underline(
-            draw,
-            display_amount,
-            scale_int(amount_spec.high_center_x, scale),
-            scale_int(amount_spec.high_y, scale),
-            profile.get_font(amount_spec.high_font, scale),
-            profile.get_font(amount_spec.som_font, scale),
-            profile.drawing,
-            scale,
-            amount_spec.low_color,
-        )
+    # Сумму и символ «с» всегда рисуем единой группой: так расстояние между
+    # ними и центрирование совпадают с оригинальным шаблоном при любой сумме.
+    erase(draw, *scale_box(amount_spec.high_box, scale), amount_spec.erase_color)
+    draw_som_with_underline(
+        draw,
+        display_amount,
+        scale_int(amount_spec.high_center_x, scale),
+        scale_int(amount_spec.high_y, scale),
+        profile.get_font(amount_spec.high_font, scale),
+        profile.get_font(amount_spec.som_font, scale),
+        profile.drawing,
+        scale,
+        amount_spec.low_color,
+    )
 
     draw_details(draw, date_str, phone, name, profile, scale)
     return save_image(img)
@@ -221,8 +189,6 @@ def make_number(amount: str, phone: str) -> io.BytesIO:
         amount=amount,
         phone=phone,
         name="",
-        low_amount_erase=profile.main.amount.low_number_box,
-        low_amount_check=_is_low_number_amount,
         draw_details=_draw_number_recipient,
         cover_boxes=profile.main.number.cover_boxes,
     )
@@ -236,8 +202,6 @@ def make_qr(amount: str, phone: str, name: str) -> io.BytesIO:
         amount=amount,
         phone=phone,
         name=name,
-        low_amount_erase=profile.main.amount.low_qr_box,
-        low_amount_check=_is_low_qr_amount,
         draw_details=_draw_qr_recipient,
     )
 
