@@ -32,7 +32,8 @@ class LayoutProfileTest(unittest.TestCase):
         profile = get_layout_profile()
         self.assertEqual(profile.main.amount.low_number_box, (453, 580, 582, 655))
         self.assertEqual(profile.main.amount.low_qr_box, (453, 580, 570, 655))
-        self.assertEqual(profile.main.number.phone_box, (235, 840, 843, 884))
+        self.assertEqual(profile.main.number.phone_box, (235, 840, 843, 910))
+        self.assertEqual(profile.main.number.date_box, (250, 916, 830, 968))
         self.assertEqual(profile.details.qr.fields['account'].box, (455, 1265, 910, 1319))
         self.assertEqual(profile.nav_bar.height, 140)
 
